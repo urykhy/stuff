@@ -1224,6 +1224,15 @@ function show-geoip
     curl ip-api.com/$1
 }
 
+function show-jwt
+{
+    if [ $# -lt 1 ]; then
+        echo "usage: show-jwt <token>"
+        return
+    fi
+    python3 -c 'import sys, jwt, json, datetime as dt; d = jwt.decode(sys.argv[1], options={"verify_signature": False}); d.update({k: dt.datetime.fromtimestamp(v, dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S") for k, v in d.items() if k in {"exp", "iat", "nbf", "auth_time"} and isinstance(v, (int, float))}); print(json.dumps(d, indent=2, ensure_ascii=False))' "$1"
+}
+
 function mass-download
 {
     if [ $# -ne 1 ]; then
