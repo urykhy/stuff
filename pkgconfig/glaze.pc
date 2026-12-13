@@ -1,5 +1,5 @@
 Name: glaze
 Description: Fast json library
 URL: https://github.com/stephenberry/glaze
-Version: v5.0.2-fafa42a3
+Version: v9.1.0-bc55f1
 Cflags: -I/u03/git/_c/glaze/include
