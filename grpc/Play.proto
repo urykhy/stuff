@@ -1,6 +1,7 @@
 syntax = "proto3";
 
 package play;
+option go_package = "play-bench/pb";
 
 service PlayService {
     rpc Ping(PingRequest) returns (PingResponse) {}

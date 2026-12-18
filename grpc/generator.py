@@ -8,10 +8,14 @@ from jinja2 import Environment, FileSystemLoader, Template
 from lark import Discard, Lark, Transformer
 
 grammar = r"""
-start: (syntax | package | message | service)*
+start: (syntax | package | message | service | pb_option)*
 
 syntax: "syntax" "=" ESCAPED_STRING ";"
 package: "package" IDENTIFIER ";"
+
+pb_option: "option" option_name "=" option_value ";"
+option_name: IDENTIFIER
+option_value: ESCAPED_STRING
 
 message: "message" IDENTIFIER "{" intm* "}"
 intm: field | message
@@ -48,6 +52,9 @@ class ProtoTransformer(Transformer):
     def package(self, items):
         return {"package": str(items[0])}
 
+    def pb_option(self, items):
+        return Discard
+
     def message(self, items):
         return Discard
 
@@ -68,7 +75,9 @@ doc = ProtoTransformer().transform(tree)["proto"]
 # print(f"{json.dumps(doc, indent=4)}")
 
 script_path = str(pathlib.Path(__file__).parent.absolute())
-environment = Environment(extensions=["jinja2.ext.do"], loader=FileSystemLoader(searchpath=script_path))
+environment = Environment(
+    extensions=["jinja2.ext.do"], loader=FileSystemLoader(searchpath=script_path)
+)
 template = environment.from_string(open(script_path + "/grpc.j2").read())
 # print(template.render(doc=doc))
 

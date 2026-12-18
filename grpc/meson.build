@@ -36,6 +36,29 @@ foreach name : ['Play.proto']
                command      : [my_gen, '@INPUT@', '@OUTPUT@'])
 endforeach
 
+# for golang
+protoc_bin = find_program('protoc', required: true)
+protoc_gen_go = find_program('protoc-gen-go', required: true)
+protoc_gen_go_grpc = find_program('protoc-gen-go-grpc', required: true)
+go = find_program('go', required: true)
+
+go_gen = custom_target('go-gen', input: 'Play.proto', output: ['Play.pb.go', 'Play_grpc.pb.go'],
+  command: [
+    'sh', '-c',
+    '"$1" --proto_path="$2" --go_out="$3" --go_opt=paths=source_relative --go-grpc_out="$3" --go-grpc_opt=paths=source_relative "$4" && printf "module play-bench/pb\n\ngo 1.23\n" > "$3/go.mod"',
+    '--',
+    protoc_bin,
+    '@CURRENT_SOURCE_DIR@',
+    '@OUTDIR@',
+    '@INPUT@',
+  ],
+)
+go_bench = custom_target('go-bench',
+    input: ['go-bench.go', 'go.mod'], depends: go_gen, output: 'go-bench', build_by_default: true,
+    command: [go, 'build', '-C', '@CURRENT_SOURCE_DIR@', '-o', meson.current_build_dir()+'/go-bench' , 'go-bench.go', ],
+)
+# go end
+
 a = executable('a.out', 'test.cpp', gen_src, dependencies : [boost, play_dep, protobuf, grpc, agrpc, py_dep], include_directories : includes)
 test('basic', a, args : ['-l', 'all'])
 
