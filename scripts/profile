@@ -1233,6 +1233,39 @@ function show-jwt
     python3 -c 'import sys, jwt, json, datetime as dt; d = jwt.decode(sys.argv[1], options={"verify_signature": False}); d.update({k: dt.datetime.fromtimestamp(v, dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S") for k, v in d.items() if k in {"exp", "iat", "nbf", "auth_time"} and isinstance(v, (int, float))}); print(json.dumps(d, indent=2, ensure_ascii=False))' "$1"
 }
 
+function pc-env
+{
+    export PC_CONFIG_FILES=/etc/process-compose/process-compose.yaml
+    export PC_SOCKET_PATH=/run/pc-services/control.sock
+    export PC_LOG_FILE=/run/pc-services/process-compose.log
+}
+
+function pc-status
+{(
+    pc-env
+    sudo -E process-compose process list -o json | jq -r '
+      ["NAME", "STATUS", "READY", "PID", "RESTARTS", "CPU%", "MEM(MiB)"],
+      (.[] | [
+        .name,
+        .status,
+        (.is_ready // "-"),
+        (.pid | tostring),
+        (.restarts | tostring),
+        (((.cpu // 0) * 100 | round / 100) | tostring),
+        (((.mem // 0) / 1048576 * 10 | round / 10) | tostring)
+      ])
+      | @tsv
+    ' | column -t -R 4,5,6,7
+)}
+
+function pc-attach
+{(
+    pc-env
+    pushd /etc/process-compose
+    sudo -E process-compose attach
+    popd
+)}
+
 function mass-download
 {
     if [ $# -ne 1 ]; then
